@@ -37,6 +37,7 @@ ic done                              # your open questions to all
 ic done 20261122-152350-aca2f8       # got the answer: close it (a unique id suffix works too)
 ic reply 20261122-152350-1da110 "yes"
 ic inbox                             # read your messages (as the human, or by hand)
+ic unread                            # "✉ 2 unread" for a status bar; nothing when none
 ic name reviewer                     # rename this session
 ic log                               # recent messages to or from you
 ```

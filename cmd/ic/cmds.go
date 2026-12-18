@@ -188,6 +188,28 @@ func cmdInbox(args []string) {
 	}
 }
 
+// cmdUnread is for a status bar (herdr's tab bar runs it every few seconds):
+// it counts the human's unread messages and prints nothing when there are
+// none, so the entry disappears.
+func cmdUnread(args []string) {
+	n := 0
+	for _, m := range unread("human") {
+		if !(m.Question != "" && m.Kind == "ask" && questionClosed(m.Question)) { // drain never shows those
+			n++
+		}
+	}
+	if l := unreadLine(n); l != "" {
+		fmt.Println(l)
+	}
+}
+
+func unreadLine(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	return fmt.Sprintf("✉ %d unread", n)
+}
+
 func cmdLog(args []string) {
 	n := 20
 	if len(args) > 0 {

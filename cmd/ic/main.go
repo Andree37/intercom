@@ -28,6 +28,7 @@ var commands = []command{
 	{"done", "[QID]", "close a question asked to all: unseen copies vanish, no more replies; no QID lists open ones", cmdDone},
 	{"reply", "MSGID TEXT...", "answer a message", cmdReply},
 	{"inbox", "[--peek]", "print unread messages and mark them read", cmdInbox},
+	{"unread", "", "for a status bar: \"✉ N unread\" for you (the human), nothing when none", cmdUnread},
 	{"log", "[N]", "last N messages to or from this session", cmdLog},
 	{"watch", "", "live pane: sessions, all messages, your inbox; message anyone", cmdWatch},
 	{"hook", "EVENT", "Claude Code hook entry (session-start, prompt, tool, stop, session-end)", cmdHook},
