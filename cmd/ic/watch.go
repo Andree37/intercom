@@ -70,12 +70,18 @@ func cmdWatch(args []string) {
 	os.Unsetenv("CLAUDECODE")
 	w := &icWatch{stty: strings.TrimSpace(string(st)), results: make(chan string, 8), open: map[string]bool{},
 		kids: map[*exec.Cmd]bool{}}
-	ttyRun("-icanon", "-echo", "min", "1")
-	fmt.Print("\x1b[?1049h\x1b[?25l\x1b[?2004h") // alternate screen, no cursor, bracketed paste
-	defer func() {
-		w.finishKids()
+	enter := func() {
+		ttyRun("-icanon", "-echo", "min", "1")
+		fmt.Print("\x1b[?1049h\x1b[?25l\x1b[?2004h") // alternate screen, no cursor, bracketed paste
+	}
+	leave := func() {
 		fmt.Print("\x1b[?2004l\x1b[?25h\x1b[?1049l")
 		ttyRun(w.stty)
+	}
+	enter()
+	defer func() {
+		w.finishKids()
+		leave()
 		flushInput(os.Stdin.Fd()) // typed-ahead keys must not reach the shell
 	}()
 
@@ -92,7 +98,7 @@ func cmdWatch(args []string) {
 		}
 	}()
 	sigs := make(chan os.Signal, 4)
-	signal.Notify(sigs, syscall.SIGWINCH, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	signal.Notify(sigs, syscall.SIGWINCH, syscall.SIGTSTP, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
 	tick := time.NewTicker(700 * time.Millisecond)
 	defer tick.Stop()
 	statusTick := 0
@@ -132,7 +138,9 @@ func cmdWatch(args []string) {
 				return
 			}
 		case s := <-sigs:
-			if s != syscall.SIGWINCH {
+			if s == syscall.SIGTSTP {
+				suspend(leave, enter)
+			} else if s != syscall.SIGWINCH {
 				return
 			}
 			w.size()
@@ -814,4 +822,17 @@ func promptLine(prompt string, input []rune, width int) string {
 		text = append([]rune("…"), text[len(text)-room+1:]...)
 	}
 	return head + string(text) + "▏"
+}
+
+// suspend handles ctrl-z. Inside herdr nothing could bring a stopped pane back
+// (it runs with no shell), so ctrl-z does nothing there. In a terminal the pane
+// hands the screen back (leave), stops like any job, and takes the terminal
+// again (enter) when the shell resumes it with fg.
+func suspend(leave, enter func()) {
+	if os.Getenv("HERDR_ENV") != "" || os.Getenv("HERDR_PANE_ID") != "" {
+		return
+	}
+	leave()
+	_ = syscall.Kill(os.Getpid(), syscall.SIGSTOP)
+	enter()
 }
